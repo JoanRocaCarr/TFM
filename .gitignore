@@ -54,3 +54,5 @@ results/metrics/*
 Thumbs.db
 .vscode/
 .idea/
+
+data2/COVID19.csv

@@ -303,7 +303,7 @@ Durant el desenvolupament d'aquest TFM s'utilitzaran eines d'IA generativa (com 
 
 %Estat de l'art del tema en qüestió. Hauria d'acabar mostrant per què el treball és important i aporta alguna cosa, i amb les hipòtesis del treball.
 
-%\chapter{Materials i mètodes}
+%\chapter i mètodes}
 %En aquests apartats, cal descriure:
 %\begin{itemize}
 %    \item Els aspectes més rellevant del disseny i desenvolupament del treball.
@@ -582,9 +582,19 @@ Aquesta no és una definició absoluta ni molt menys exhaustiva, sino una defini
 \section{Introducció al disseny de la solució}
 \label{sec:introduccio_disseny}
 
-El disseny d'aquest Treball de Fi de Màster parteix dels objectius formulats al capítol introductori i de les llacunes identificades a l'estat de l'art. La premissa central és que la gravetat d'un brot epidèmic no es pot explicar a partir d'una única font de dades ni amb un únic model, sinó que cal una aproximació multimodal que integri variables climàtiques, socioeconòmiques i sanitàries, que sigui capaç de funcionar en escenaris de poques dades, i que es validi de manera temporal i geogràfica per demostrar la seva capacitat de generalització. Per abordar-ho, el projecte s'ha estructurat seguint la metodologia CRISP-DM (\emph{Cross Industry Standard Process for Data Mining}), que organitza el treball en sis fases iteratives: comprensió del negoci, comprensió de les dades, preparació de les dades, modelatge, avaluació i desplegament. Aquest capítol cobreix les fases de comprensió de les dades, preparació i modelatge, mentre que l'avaluació es desenvolupa al capítol de Resultats.
+Per a la realització d'aquest Treball de Fi de Màster, tenint en compte tot lo anterior, es pren com a premissa central que el concepte de gravetat d'un brot epidèmic, com ja s'avançà al final del capítol anterior, no es pot explicar a partir d'una única font de dades ni amb únic model, i per tant cal considerar un model heterogeni en quant a fonts de dades, d'origen climàtic, socioeconòmic i sanitari. També cal que aquest concepte de gravetat permeti tractar brots epidèmics en escenaris on no hi ha moltes dades, i que es pugui validar de manera temporal i geogràfica per demostrar que és un concepte generalitzable. Com ja s'ha avançat prèviament, la metodologia a seguir escollida per a la seva realització és la metodologia CRISP-DM (\emph{Cross Industry Standard Process for Data Mining}), del qual breument esmento les seves fases: Comprensió del negoci, comprensió de les dades, preparació de les dades, modelatge, avaluació i desplegament. L'objectiu principal d'aquest capítol és cobrir les 4 primeres fases d'aquesta metodologia, deixant les altres 2 (avaluació i desplegament) pels següents 3 capítols.
 
-L'arquitectura general de la solució s'organitza en cinc blocs funcionals que es descriuen al llarg d'aquest capítol: la ingesta i integració de dades de fonts heterogènies, el preprocessament i l'enginyeria de característiques, el modelatge amb algorismes baseline i arquitectures avançades, l'avaluació amb protocols de validació temporal i geogràfica, i la interpretabilitat mitjançant tècniques d'IA explicable. Cadascun d'aquests blocs s'ha dissenyat tenint en compte tres requisits que es desprenen dels objectius del treball: la robustesa davant l'escassetat de dades, la interpretabilitat dels resultats i la capacitat de generalització més enllà de les condicions específiques del conjunt d'entrenament. A la figura següent es mostra un diagrama de blocs d'aquesta arquitectura, on es poden veure les interaccions entre els diferents components i el flux de dades que els connecta.
+En la pràctica, l'implementació d'aquesta metodologia s'organitza en cinc blocs que es detallen al llarg del present capítol: 
+
+\begin{enumerate}
+	\item La preparació de les dades, que proceideixen de fonts heterogènies.
+	\item El preprocessament de les dades i l'enginyeria de característiques d'aquestes (i.e., la modificació o creació de dades noves)
+	\item El modelatge mitjançant algoritmes baseline i arquitectures avançades.
+	\item L'avaluació mitjançant la validació clàssica i després temporal i geogràfica.
+	\item Interpretabilitat mitjançant SHAP principalment.
+\end{enumerate}
+
+Cadascun d'aquests blocs s'ha dissenyat tenint en compte tres requisits que es desprenen dels objectius del treball: la robustesa davant l'escassetat de dades, la interpretabilitat dels resultats i la capacitat de generalització més enllà de les condicions específiques del conjunt d'entrenament. Tot això ve resumit mitjançant el següent ``diagrama de flux``:
 
 \begin{figure}[!htbp]
   \centering
@@ -596,7 +606,7 @@ L'arquitectura general de la solució s'organitza en cinc blocs funcionals que e
     \node[source] (who) {OMS\\Dades epidemiològiques};
     \node[source,right=5mm of who] (wdi) {World Bank\\Indicadors socioeconòmics};
     \node[source,right=5mm of wdi] (climate) {Font climàtica\\CSV harmonitzat};
-    \node[block,below=12mm of wdi] (ingest) {1. Ingesta i integració de fonts};
+    \node[block,below=12mm of wdi] (ingest) {1. Preparació de les dades};
     \node[block,below=of ingest] (prep) {2. Preprocessament i enginyeria de característiques};
     \node[block,below=of prep] (model) {3. Modelatge: Random Forest, XGBoost, LSTM i Transformer};
     \node[block,below=of model] (eval) {4. Avaluació: validació temporal, CV i LORO};
@@ -615,12 +625,12 @@ L'arquitectura general de la solució s'organitza en cinc blocs funcionals que e
   \label{fig:arquitectura_general}
 \end{figure}
 
-La decisió de disseny més important és la separació estricta entre les dades que s'utilitzen per entrenar els models i les que s'utilitzen per avaluar-los. Aquesta separació no es fa només a nivell aleatori, sinó que s'implementa mitjançant particions temporals (entrenament amb anys anteriors, test amb anys posteriors) i geogràfiques (entrenament amb unes regions del món, test amb unes altres). D'aquesta manera s'evita el fenomen conegut com a \emph{data leakage}, que consisteix que el model aprengui patrons del futur o de regions que no hauria de conèixer, i s'obté una mesura més realista de la seva capacitat de generalització.
+Dintre de tot el procés hi ha certes decisions de disseny que són fonamentals, com la separació entre dades d'entrenament i les de validació. Per a realitzar aquesta separació es tenen en compte aspectes tant temporals (entrenament temporal mitjançant dades d'anys anteriors) com geogràfics (entrenament amb determinades regions del món, de les quals tenim més dades, i validació amb unes altres). La raó per la qual es fa així és per evitar l'anomenat \emph{data leakage}, que en aquest cas consisteix en el perill que el model aprengui patrons del futur que desconeix o de regions que a priori no hauria de conèixer, i per tant podem saber més sobre la seva capacitat real de generalització i de forma més objectiva.
 
 \section{Fonts de dades i variables}
 \label{sec:fonts_dades}
 
-La construcció del conjunt de dades d'aquest TFM es basa en tres fonts primàries d'informació pública i oberta, cadascuna de les quals cobreix una de les dimensions del problema. La combinació de les tres fonts permet construir una matriu de dades on cada fila correspon a una observació d'un país en una setmana epidemiològica concreta, i cada columna correspon a una variable sanitària, socioeconòmica o climàtica. A la taula \ref{tab:resum_fonts} es presenta un resum de les fonts, les variables seleccionades i les seves característiques principals.
+La construcció del conjunt de dades d'aquest TFM es basa en tres fonts primàries d'informació pública i oberta. La combinació de les tres fonts permet construir una matriu de dades on cada fila correspon a una observació d'un país en una setmana epidemiològica concreta, i cada columna correspon a una variable sanitària, socioeconòmica o climàtica. A la taula \ref{tab:resum_fonts} es presenta un resum de les fonts, les variables seleccionades i les seves característiques principals.
 
 \subsection{Dades sanitàries de l'Organització Mundial de la Salut}
 \label{subsec:dades_oms}
@@ -646,7 +656,7 @@ La cobertura d'aquesta font és global però molt desigual. Les estacions es con
 \subsection{Integració de les tres fonts}
 \label{subsec:integracio_fonts}
 
-La integració de les tres fonts es fa a nivell de país i de setmana epidemiològica. El procés té tres etapes. La primera és l'agregació temporal: les dades de l'OMS, que poden ser diàries o setmanals segons el país, s'agreguen a setmanes epidemiològiques estàndard; les dades del Banc Mundial, que són anuals, s'assignen a cada setmana de l'any corresponent; i les dades de la NOAA, que són diàries, s'agreguen a setmanes calculant la mitjana per a la temperatura, la humitat, la velocitat del vent i el punt de rosada, i la suma per a la precipitació. La segona etapa és l'agregació geogràfica: les estacions meteorològiques s'assignen al país corresponent mitjançant el codi ISO3, i quan hi ha diverses estacions per país es calcula una mitjana ponderada. La tercera etapa és la unificació de claus: totes les taules es fusionen sobre la clau composta formada pel codi ISO3 del país, l'any epidemiològic i la setmana epidemiològica, generant una matriu de dades de dimensió \(N \times (p_s + p_{se} + p_c)\), on \(N\) és el nombre d'observacions país-setmana i \(p_s\), \(p_{se}\) i \(p_c\) són el nombre de variables sanitàries, socioeconòmiques i climàtiques, respectivament. El resultat és un \texttt{DataFrame} unificat que alimenta els blocs següents del pipeline.
+La integració de les tres fonts es fa a nivell de país i de setmana. El procés té tres etapes. La primera és l'agregació temporal: les dades de l'OMS, que poden ser diàries o setmanals segons el país, s'agreguen a setmanes epidemiològiques estàndard; les dades del Banc Mundial, que són anuals, s'assignen a cada setmana de l'any corresponent; i les dades de la NOAA, que són diàries, s'agreguen a setmanes calculant la mitjana per a la temperatura, la humitat, la velocitat del vent i el punt de rosada, i la suma per a la precipitació. La segona etapa és l'agregació geogràfica: les estacions meteorològiques s'assignen al país corresponent mitjançant el codi ISO3, i quan hi ha diverses estacions per país es calcula una mitjana ponderada. La tercera etapa és la unificació de claus: totes les taules es fusionen sobre la clau composta formada pel codi ISO3 del país, l'any epidemiològic i la setmana epidemiològica, generant una matriu de dades de dimensió \(N \times (p_s + p_{se} + p_c)\), on \(N\) és el nombre d'observacions país-setmana i \(p_s\), \(p_{se}\) i \(p_c\) són el nombre de variables sanitàries, socioeconòmiques i climàtiques, respectivament. El resultat és un \texttt{DataFrame} unificat que alimenta els blocs següents del pipeline.
 
 \begin{table}[!htbp]
 	\centering
